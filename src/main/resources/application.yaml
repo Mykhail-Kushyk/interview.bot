@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: interview.bot
+  main:
+    web-application-type: none
+  datasource:
+    url: jdbc:postgresql://localhost:5432/interview_bot
+    username: interview_bot
+    password: interview_bot
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  jackson:
+    deserialization:
+      read-unknown-enum-values-as-null: true
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+
+bot:
+  token: ${BOT_TOKEN}
+  username: ${BOT_USERNAME}
