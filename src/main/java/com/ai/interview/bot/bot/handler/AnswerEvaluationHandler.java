@@ -74,10 +74,13 @@ public class AnswerEvaluationHandler implements StateHandler {
         String nextSubtopic = subtopicService.nextSubtopic(chatId, session.getTopic());
         List<String> previous = subtopicService.previousQuestions(chatId, session.getTopic());
 
-        String nextQuestion;
+        String nextQuestion = null;
         try {
             nextQuestion = claudeService.generateQuestion(session.getTopic(), nextSubtopic, previous, session.getLevel());
         } catch (Exception e) {
+            log.error("Failed to generate next question for chatId={}", chatId, e);
+        }
+        if (nextQuestion == null || nextQuestion.isBlank()) {
             send(chatId, "Sorry, failed to generate next question. Send a topic name to pick a new one, or /start to restart.", bot);
             sessionService.reset(chatId);
             return;

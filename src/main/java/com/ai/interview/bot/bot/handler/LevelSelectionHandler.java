@@ -6,6 +6,8 @@ import com.ai.interview.bot.domain.SessionState;
 import com.ai.interview.bot.domain.UserSession;
 import com.ai.interview.bot.session.SessionService;
 import com.ai.interview.bot.session.SubtopicService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -16,6 +18,8 @@ import java.util.List;
 
 @Component
 public class LevelSelectionHandler implements StateHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(LevelSelectionHandler.class);
 
     private final SessionService sessionService;
     private final ClaudeService claudeService;
@@ -53,7 +57,17 @@ public class LevelSelectionHandler implements StateHandler {
 
         String subtopic = subtopicService.nextSubtopic(chatId, session.getTopic());
         List<String> previous = subtopicService.previousQuestions(chatId, session.getTopic());
-        String question = claudeService.generateQuestion(session.getTopic(), subtopic, previous, level);
+
+        String question = null;
+        try {
+            question = claudeService.generateQuestion(session.getTopic(), subtopic, previous, level);
+        } catch (Exception e) {
+            log.error("Failed to generate question for chatId={}", chatId, e);
+        }
+        if (question == null || question.isBlank()) {
+            send(chatId, "Sorry, failed to generate a question. Please try again.", bot);
+            return;
+        }
 
         session.setState(SessionState.AWAITING_ANSWER);
         session.setCurrentQuestion(question);
