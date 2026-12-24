@@ -1,0 +1,22 @@
+#!/bin/sh
+# Blocks a commit unless the linter (Checkstyle) and the test-coverage gate both pass.
+# Activate once per clone with: git config core.hooksPath .githooks
+
+echo "Running pre-commit checks..."
+
+./gradlew checkstyleMain checkstyleTest
+checkstyle_status=$?
+
+./gradlew test jacocoTestCoverageVerification
+test_status=$?
+
+if [ $checkstyle_status -ne 0 ] || [ $test_status -ne 0 ]; then
+    echo ""
+    echo "Pre-commit checks failed — commit aborted."
+    [ $checkstyle_status -ne 0 ] && echo "  - Checkstyle found a style violation (see output above)."
+    [ $test_status -ne 0 ] && echo "  - Tests failed, or coverage dropped below the required threshold."
+    exit 1
+fi
+
+echo "Pre-commit checks passed."
+exit 0

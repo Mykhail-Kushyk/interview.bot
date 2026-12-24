@@ -46,6 +46,16 @@ See [`DECISIONS.md`](DECISIONS.md) for the architectural decisions behind these 
 ./gradlew test
 ```
 
+## Development setup
+
+One-time step after cloning — activates the pre-commit hook (Checkstyle + test coverage gate):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Without this, commits aren't checked locally; CI (`.github/workflows/ci.yml`) still runs the test suite and build on every push to `master` regardless.
+
 ## Scope
 
 This is a single-user personal tool — no auth, no multi-tenant support, no cloud deployment. See `DECISIONS.md` for what's explicitly out of scope and why.
