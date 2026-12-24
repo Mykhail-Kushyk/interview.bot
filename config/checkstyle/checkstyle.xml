@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC
+        "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+        "https://checkstyle.org/dtds/configuration_1_3.dtd">
+
+<!--
+  Minimal, intentionally small ruleset: it encodes the code-style rules already
+  documented in CLAUDE.md (no wildcard imports, no dead/redundant imports) as
+  machine-checked rules, rather than inventing a broader style guide nobody asked for.
+-->
+<module name="Checker">
+    <module name="TreeWalker">
+        <module name="AvoidStarImport"/>
+        <module name="UnusedImports"/>
+        <module name="RedundantImport"/>
+    </module>
+</module>
