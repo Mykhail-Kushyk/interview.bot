@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ master ]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build
+        # Re-runs everything the pre-commit hook checks (Checkstyle, tests, JaCoCo coverage
+        # gate) as well as packaging — the hook can be skipped with --no-verify or simply
+        # never installed after a fresh clone, so CI is the backstop that can't be bypassed.
+        run: ./gradlew build
