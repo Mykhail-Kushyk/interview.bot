@@ -15,6 +15,10 @@ spring:
   jackson:
     deserialization:
       read-unknown-enum-values-as-null: true
+  http:
+    client: # time limits for each request to Claude
+      connect-timeout: 10s
+      read-timeout: 60s
   ai:
     anthropic:
       api-key: ${ANTHROPIC_API_KEY}
@@ -22,3 +26,8 @@ spring:
 bot:
   token: ${BOT_TOKEN}
   username: ${BOT_USERNAME}
+
+claude:
+  retry:
+    max-attempts: 3 # the first try + 2 retries
+    delay: 3s

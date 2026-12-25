@@ -1,6 +1,9 @@
 # Loaded ON TOP of the real application.yaml (profile "it"), so tests use production settings
 # except for the values below. The database and fake-server URLs are filled in at runtime.
 spring:
+  http:
+    client:
+      read-timeout: 3s # so the "Claude doesn't answer" test doesn't wait a full minute
   ai:
     anthropic:
       api-key: test-key
@@ -9,3 +12,7 @@ bot:
   token: test-token
   username: test-bot
   enabled: false # no background polling; tests hand messages to the bot directly
+
+claude:
+  retry:
+    delay: 100ms # keeps the "Claude is down" test fast; max-attempts comes from application.yaml

@@ -19,3 +19,8 @@ bot:
   token: test-token
   username: test-bot
   enabled: false
+
+claude:
+  retry:
+    max-attempts: 3
+    delay: 3s

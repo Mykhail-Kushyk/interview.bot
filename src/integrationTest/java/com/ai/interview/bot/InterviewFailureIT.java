@@ -4,6 +4,7 @@ import com.ai.interview.bot.domain.SessionState;
 import com.ai.interview.bot.domain.Verdict;
 import com.ai.interview.bot.support.IntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -53,5 +54,33 @@ class InterviewFailureIT extends IntegrationTest {
                 .isEqualTo("Sorry, failed to evaluate your answer. Please try again.");
         // Nothing saved, so answering again can't record the same answer twice
         assertThat(answers.findAll()).isEmpty();
+    }
+
+    @Test
+    @Timeout(20)
+    void botGivesUpAfterThreeAttemptsWhenClaudeIsDown() {
+        claude.isDown();
+        userSends("/start");
+        userSends("Java");
+
+        userSends("Middle");
+
+        assertThat(claude.questionRequests()).hasSize(3);
+        assertThat(telegram.sentTexts().getLast())
+                .isEqualTo("Sorry, failed to generate a question. Please try again.");
+    }
+
+    @Test
+    @Timeout(20)
+    void botTriesAgainWhenClaudeDoesNotAnswerInTime() {
+        claude.willAskQuestions(FIRST_QUESTION);
+        claude.hangsOnce();
+        userSends("/start");
+        userSends("Java");
+
+        userSends("Middle");
+
+        assertThat(claude.questionRequests()).hasSize(2);
+        assertThat(telegram.sentTexts().getLast()).isEqualTo(FIRST_QUESTION);
     }
 }

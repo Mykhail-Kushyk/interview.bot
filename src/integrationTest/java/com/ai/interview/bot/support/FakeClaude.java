@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
+import static com.github.tomakehurst.wiremock.client.WireMock.jsonResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -64,6 +65,25 @@ public class FakeClaude {
     /** Claude ignores the requested format and leaves the verdict out. */
     public void willEvaluateWithoutVerdict(String feedback) {
         stubEvaluation(Map.of("feedback", feedback));
+    }
+
+    /** Every request fails the way it does when Claude is overloaded. */
+    public void isDown() {
+        server.stubFor(post(MESSAGES_URL)
+                .atPriority(1) // wins over the prepared answers
+                .willReturn(jsonResponse("""
+                        {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}
+                        """, 529)));
+    }
+
+    /** The next request gets no answer for a long time; requests after it are answered normally. */
+    public void hangsOnce() {
+        server.stubFor(post(MESSAGES_URL)
+                .atPriority(1)
+                .inScenario("hang")
+                .whenScenarioStateIs(Scenario.STARTED)
+                .willSetStateTo("recovered")
+                .willReturn(okJson("{}").withFixedDelay(60_000)));
     }
 
     private void stubEvaluation(Object structuredOutput) {
