@@ -19,6 +19,10 @@ repositories {
 	mavenCentral()
 }
 
+// Spring Boot 3.4.0 manages Testcontainers 1.20.4, which predates Docker Engine 29's
+// higher minimum API version. Remove this once Boot manages 1.21.4 or newer.
+ext['testcontainers.version'] = '1.21.4'
+
 dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -34,6 +38,33 @@ dependencies {
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+// Integration tests live in src/integrationTest and need Docker. They are a separate suite so
+// that `./gradlew test` (and the pre-commit hook) stays fast and Docker-free.
+testing {
+	suites {
+		integrationTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation 'org.springframework.boot:spring-boot-starter-test'
+				implementation 'org.springframework.boot:spring-boot-testcontainers'
+				implementation 'org.testcontainers:postgresql'
+				implementation 'org.wiremock:wiremock-standalone:3.13.3'
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter tasks.named('test')
+				}
+			}
+		}
+	}
+}
+
+configurations {
+	// Lets integration tests use the app's own libraries (Telegram, Spring Data) directly
+	integrationTestImplementation.extendsFrom implementation
 }
 
 tasks.named('test') {
@@ -94,3 +125,4 @@ jacocoTestCoverageVerification {
 }
 
 check.dependsOn jacocoTestCoverageVerification
+check.dependsOn testing.suites.integrationTest

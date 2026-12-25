@@ -43,7 +43,9 @@ See [`DECISIONS.md`](DECISIONS.md) for the architectural decisions behind these 
 ## Testing
 
 ```bash
-./gradlew test
+./gradlew test             # unit tests only, no Docker needed
+./gradlew integrationTest  # whole-bot tests; Docker must be running, no API keys needed
+./gradlew build            # everything CI runs (needs Docker)
 ```
 
 ## Development setup
