@@ -47,6 +47,7 @@ public class ClaudeService {
 
                 Evaluate the answer with the bar appropriate for a %s developer.
                 Be concise — maximum 4 points total.
+                Keep the whole feedback under 3000 characters.
 
                 Format your response using Telegram HTML:
                 - Section headers: <b>Header</b>

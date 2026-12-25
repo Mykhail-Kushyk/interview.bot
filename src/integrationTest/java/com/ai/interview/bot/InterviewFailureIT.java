@@ -38,4 +38,20 @@ class InterviewFailureIT extends IntegrationTest {
         assertThat(answers.findAll()).hasSize(1);
         assertThat(telegram.sentTexts().getLast()).isEqualTo(SECOND_QUESTION);
     }
+
+    @Test
+    void userIsAskedToRetryWhenFeedbackIsTooLongForTelegram() {
+        claude.willAskQuestions(FIRST_QUESTION);
+        claude.willEvaluateAs(Verdict.PARTIAL, "a".repeat(4097));
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+
+        userSends("It stores key-value pairs");
+
+        assertThat(telegram.sentTexts().getLast())
+                .isEqualTo("Sorry, failed to evaluate your answer. Please try again.");
+        // Nothing saved, so answering again can't record the same answer twice
+        assertThat(answers.findAll()).isEmpty();
+    }
 }

@@ -7,9 +7,11 @@ import com.github.tomakehurst.wiremock.matching.UrlPattern;
 
 import java.util.List;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.jsonResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 
@@ -30,18 +32,25 @@ public class FakeTelegram {
         return server.baseUrl() + "/bot";
     }
 
-    /** Forgets earlier requests and goes back to accepting every message. */
+    /** Forgets earlier requests. Accepts every message except those over Telegram's length limit. */
     public void reset() {
         server.resetAll();
         server.stubFor(post(SEND_MESSAGE).willReturn(okJson("""
                 {"ok": true, "result": {"message_id": 1, "date": 1, "chat": {"id": 1, "type": "private"}}}
                 """)));
+        // Added last, so WireMock checks it first
+        server.stubFor(post(SEND_MESSAGE)
+                .withRequestBody(matchingJsonPath("$.text", matching("(?s).{4097,}")))
+                .willReturn(jsonResponse("""
+                        {"ok": false, "error_code": 400, "description": "Bad Request: message is too long"}
+                        """, 400)));
     }
 
-    /** Texts of all messages the bot sent since the last reset, oldest first. */
+    /** Texts of the messages the user received since the last reset, oldest first. */
     public List<String> sentTexts() {
-        return server.findAll(postRequestedFor(SEND_MESSAGE)).stream()
-                .map(request -> textOf(request.getBodyAsString()))
+        return server.getAllServeEvents().reversed().stream() // WireMock lists newest first
+                .filter(event -> event.getResponse().getStatus() == 200)
+                .map(event -> textOf(event.getRequest().getBodyAsString()))
                 .toList();
     }
 

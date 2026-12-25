@@ -1,6 +1,5 @@
 package com.ai.interview.bot.support;
 
-import com.ai.interview.bot.claude.EvaluationResult;
 import com.ai.interview.bot.claude.GeneratedQuestion;
 import com.ai.interview.bot.domain.Verdict;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -59,7 +58,7 @@ public class FakeClaude {
     }
 
     public void willEvaluateAs(Verdict verdict, String feedback) {
-        stubEvaluation(new EvaluationResult(feedback, verdict));
+        stubEvaluation(Map.of("feedback", feedback, "verdict", verdict));
     }
 
     /** Claude ignores the requested format and leaves the verdict out. */
