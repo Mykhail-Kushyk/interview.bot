@@ -1,5 +1,6 @@
 package com.ai.interview.bot;
 
+import com.ai.interview.bot.domain.AnswerRecord;
 import com.ai.interview.bot.domain.Level;
 import com.ai.interview.bot.domain.SessionState;
 import com.ai.interview.bot.domain.Topic;
@@ -57,5 +58,88 @@ class InterviewFlowIT extends IntegrationTest {
             assertThat(session.getLevel()).isEqualTo(Level.MIDDLE);
             assertThat(session.getCurrentQuestion()).isEqualTo(SECOND_QUESTION);
         });
+    }
+
+    @Test
+    void unknownTopicIsExplainedAndUserCanPickAgain() {
+        userSends("/start");
+
+        userSends("Python");
+        assertThat(telegram.sentTexts().getLast())
+                .isEqualTo("Please pick a topic: Java, SQL, or System Design.");
+
+        userSends("SQL");
+        assertThat(telegram.sentTexts().getLast()).startsWith("Choose your level:");
+    }
+
+    @Test
+    void unknownLevelIsExplainedAndUserCanPickAgain() {
+        claude.willAskQuestions(FIRST_QUESTION);
+        userSends("/start");
+        userSends("Java");
+
+        userSends("Expert");
+        assertThat(telegram.sentTexts().getLast())
+                .isEqualTo("Please choose a level: Junior, Middle, or Senior.");
+
+        userSends("Senior");
+        assertThat(telegram.sentTexts().getLast()).isEqualTo(FIRST_QUESTION);
+    }
+
+    @Test
+    void startInTheMiddleOfAnInterviewResetsTheSessionButKeepsAnswers() {
+        claude.willAskQuestions(FIRST_QUESTION, SECOND_QUESTION);
+        claude.willEvaluateAs(Verdict.CORRECT, FEEDBACK);
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+        userSends("It stores key-value pairs");
+
+        userSends("/start");
+
+        assertThat(telegram.sentTexts().getLast()).startsWith("Welcome!");
+        assertThat(sessions.findById(CHAT_ID)).hasValueSatisfying(session -> {
+            assertThat(session.getState()).isEqualTo(SessionState.IDLE);
+            assertThat(session.getTopic()).isNull();
+            assertThat(session.getLevel()).isNull();
+            assertThat(session.getCurrentQuestion()).isNull();
+        });
+        assertThat(answers.findAll()).hasSize(1);
+    }
+
+    @Test
+    void statsShowTheAnswerWithoutInterruptingTheInterview() {
+        claude.willAskQuestions(FIRST_QUESTION, SECOND_QUESTION);
+        claude.willEvaluateAs(Verdict.WRONG, FEEDBACK);
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+        userSends("No idea");
+
+        userSends("/stats");
+
+        assertThat(telegram.sentTexts().getLast())
+                .contains("Java — 1 answered")
+                .contains("0 correct, 0 partial, 1 wrong  *"); // * marks a weak subtopic
+        assertThat(sessions.findById(CHAT_ID)).hasValueSatisfying(session -> {
+            assertThat(session.getState()).isEqualTo(SessionState.AWAITING_ANSWER);
+            assertThat(session.getCurrentQuestion()).isEqualTo(SECOND_QUESTION);
+        });
+    }
+
+    @Test
+    void weakestSubtopicIsAskedOnceAllAreCovered() {
+        for (String subtopic : TopicSubtopics.forTopic(Topic.JAVA)) {
+            Verdict verdict = subtopic.equals("Concurrency") ? Verdict.WRONG : Verdict.CORRECT;
+            answers.save(new AnswerRecord(CHAT_ID, Topic.JAVA, subtopic, verdict, "Question about " + subtopic));
+        }
+        claude.willAskQuestions(FIRST_QUESTION);
+
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+
+        assertThat(claude.questionRequests()).singleElement().asString()
+                .contains("Subtopic to focus on: Concurrency");
     }
 }
