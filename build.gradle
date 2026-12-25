@@ -34,7 +34,6 @@ dependencies {
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testRuntimeOnly 'com.h2database:h2'
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
@@ -59,12 +58,28 @@ testing {
 				}
 			}
 		}
+
+		// Calls the real, paid Claude API. Deliberately not part of `check` or `build`.
+		liveTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation 'org.springframework.boot:spring-boot-starter-test'
+			}
+			targets.configureEach {
+				testTask.configure {
+					outputs.upToDateWhen { false } // always ask Claude again
+					testLogging.showStandardStreams = true // show its question and feedback
+				}
+			}
+		}
 	}
 }
 
 configurations {
-	// Lets integration tests use the app's own libraries (Telegram, Spring Data) directly
+	// Lets these tests use the app's own libraries (Telegram, Spring AI) directly
 	integrationTestImplementation.extendsFrom implementation
+	liveTestImplementation.extendsFrom implementation
 }
 
 tasks.named('test') {
