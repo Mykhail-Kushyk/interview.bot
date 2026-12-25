@@ -59,9 +59,18 @@ public class FakeClaude {
     }
 
     public void willEvaluateAs(Verdict verdict, String feedback) {
+        stubEvaluation(new EvaluationResult(feedback, verdict));
+    }
+
+    /** Claude ignores the requested format and leaves the verdict out. */
+    public void willEvaluateWithoutVerdict(String feedback) {
+        stubEvaluation(Map.of("feedback", feedback));
+    }
+
+    private void stubEvaluation(Object structuredOutput) {
         server.stubFor(post(MESSAGES_URL)
                 .withRequestBody(containing(EVALUATE_PROMPT))
-                .willReturn(okJson(claudeResponse(new EvaluationResult(feedback, verdict)))));
+                .willReturn(okJson(claudeResponse(structuredOutput))));
     }
 
     /** Raw bodies of the "generate a question" requests the bot sent, oldest first. */

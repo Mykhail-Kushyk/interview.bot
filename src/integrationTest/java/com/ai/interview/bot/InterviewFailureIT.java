@@ -1,0 +1,41 @@
+package com.ai.interview.bot;
+
+import com.ai.interview.bot.domain.SessionState;
+import com.ai.interview.bot.domain.Verdict;
+import com.ai.interview.bot.support.IntegrationTest;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** What the user experiences when Claude or Telegram misbehaves. */
+class InterviewFailureIT extends IntegrationTest {
+
+    private static final String FIRST_QUESTION = "What is a HashMap?";
+    private static final String SECOND_QUESTION = "What is a deadlock?";
+
+    @Test
+    void userIsAskedToRetryWhenClaudeLeavesOutTheVerdict() {
+        claude.willAskQuestions(FIRST_QUESTION, SECOND_QUESTION);
+        claude.willEvaluateWithoutVerdict("Looks good");
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+
+        userSends("It stores key-value pairs");
+
+        assertThat(telegram.sentTexts().getLast())
+                .isEqualTo("Sorry, failed to evaluate your answer. Please try again.");
+        assertThat(answers.findAll()).isEmpty();
+        assertThat(sessions.findById(CHAT_ID)).hasValueSatisfying(session -> {
+            assertThat(session.getState()).isEqualTo(SessionState.AWAITING_ANSWER);
+            assertThat(session.getCurrentQuestion()).isEqualTo(FIRST_QUESTION);
+        });
+
+        // Sending the answer again works once Claude behaves
+        claude.willEvaluateAs(Verdict.CORRECT, "Looks good");
+        userSends("It stores key-value pairs");
+
+        assertThat(answers.findAll()).hasSize(1);
+        assertThat(telegram.sentTexts().getLast()).isEqualTo(SECOND_QUESTION);
+    }
+}
