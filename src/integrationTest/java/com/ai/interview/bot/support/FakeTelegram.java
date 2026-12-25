@@ -7,6 +7,7 @@ import com.github.tomakehurst.wiremock.matching.UrlPattern;
 
 import java.util.List;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.jsonResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
@@ -43,6 +44,15 @@ public class FakeTelegram {
                 .withRequestBody(matchingJsonPath("$.text", matching("(?s).{4097,}")))
                 .willReturn(jsonResponse("""
                         {"ok": false, "error_code": 400, "description": "Bad Request: message is too long"}
+                        """, 400)));
+    }
+
+    /** Rejects HTML messages, as Telegram does when a tag is broken. Plain text still works. */
+    public void rejectsHtml() {
+        server.stubFor(post(SEND_MESSAGE)
+                .withRequestBody(matchingJsonPath("$.parse_mode", equalTo("HTML")))
+                .willReturn(jsonResponse("""
+                        {"ok": false, "error_code": 400, "description": "Bad Request: can't parse entities"}
                         """, 400)));
     }
 

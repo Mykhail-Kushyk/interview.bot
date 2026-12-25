@@ -57,6 +57,60 @@ class InterviewFailureIT extends IntegrationTest {
     }
 
     @Test
+    void feedbackArrivesAsPlainTextWhenTelegramRejectsItsHtml() {
+        String brokenHtml = "<b>Correct</b>\n- List<String> is a generic type";
+        claude.willAskQuestions(FIRST_QUESTION, SECOND_QUESTION);
+        claude.willEvaluateAs(Verdict.CORRECT, brokenHtml);
+        telegram.rejectsHtml();
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+
+        userSends("It stores key-value pairs");
+
+        assertThat(telegram.sentTexts())
+                .endsWith(brokenHtml, "Generating next question...", SECOND_QUESTION);
+        assertThat(answers.findAll()).hasSize(1);
+    }
+
+    @Test
+    void answerIsKeptWhenTheNextQuestionFails() {
+        claude.willAskQuestions(FIRST_QUESTION); // no second one, so the next request gets an error
+        claude.willEvaluateAs(Verdict.CORRECT, "Looks good");
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+
+        userSends("It stores key-value pairs");
+
+        assertThat(telegram.sentTexts()).contains("Looks good");
+        assertThat(telegram.sentTexts().getLast()).startsWith("Sorry, failed to generate next question.");
+        assertThat(answers.findAll()).hasSize(1);
+
+        // The message tells the user to send a topic name, so that must work
+        userSends("SQL");
+        assertThat(telegram.sentTexts().getLast()).startsWith("Choose your level:");
+    }
+
+    /**
+     * If Claude thinks first, Spring AI takes the thinking for the answer and parsing fails.
+     * So every request has to turn thinking off, because claude-sonnet-5 has it on by default.
+     */
+    @Test
+    void everyRequestToClaudeTurnsThinkingOff() {
+        claude.willAskQuestions(FIRST_QUESTION, SECOND_QUESTION);
+        claude.willEvaluateAs(Verdict.CORRECT, "Looks good");
+        userSends("/start");
+        userSends("Java");
+        userSends("Middle");
+        userSends("It stores key-value pairs");
+
+        String thinkingOff = "\"thinking\":{\"type\":\"disabled\"}";
+        assertThat(claude.questionRequests()).hasSize(2).allSatisfy(r -> assertThat(r).contains(thinkingOff));
+        assertThat(claude.evaluationRequests()).hasSize(1).allSatisfy(r -> assertThat(r).contains(thinkingOff));
+    }
+
+    @Test
     @Timeout(20)
     void botGivesUpAfterThreeAttemptsWhenClaudeIsDown() {
         claude.isDown();
