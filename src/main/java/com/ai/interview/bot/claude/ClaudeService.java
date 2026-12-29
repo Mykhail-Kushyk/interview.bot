@@ -14,7 +14,7 @@ public class ClaudeService {
     private final ChatClient chatClient;
 
     public ClaudeService(ChatClient.Builder builder) {
-        this.chatClient = builder.build();
+        this.chatClient = builder.defaultAdvisors(new ClaudeLoggingAdvisor()).build();
     }
 
     public String generateQuestion(Topic topic, String subtopic, List<String> previousQuestions, Level level) {
@@ -34,7 +34,9 @@ public class ClaudeService {
                 - Return only the question text, no preamble, no numbering
                 """.formatted(topic.getDisplayName(), subtopic, level.getDisplayName(), historySection);
 
-        return chatClient.prompt().user(prompt).call().entity(GeneratedQuestion.class).question();
+        return chatClient.prompt().user(prompt)
+                .advisors(a -> a.param(ClaudeLoggingAdvisor.PURPOSE, "question"))
+                .call().entity(GeneratedQuestion.class).question();
     }
 
     public EvaluationResult evaluateAnswer(Topic topic, String question, String answer, Level level) {
@@ -65,6 +67,8 @@ public class ClaudeService {
                 - what was missing or incorrect, with a brief ideal explanation
                 """.formatted(topic.getDisplayName(), level.getDisplayName(), question, answer, level.getDisplayName());
 
-        return chatClient.prompt().user(prompt).call().entity(EvaluationResult.class);
+        return chatClient.prompt().user(prompt)
+                .advisors(a -> a.param(ClaudeLoggingAdvisor.PURPOSE, "evaluation"))
+                .call().entity(EvaluationResult.class);
     }
 }
