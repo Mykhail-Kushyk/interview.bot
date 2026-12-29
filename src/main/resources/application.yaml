@@ -31,3 +31,7 @@ claude:
   retry:
     max-attempts: 3 # the first try + 2 retries
     delay: 3s
+
+logging:
+  file:
+    name: logs/interview-bot.log # new file daily and at 10 MB, kept for 7 days

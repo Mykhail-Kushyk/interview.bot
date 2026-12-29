@@ -6,8 +6,7 @@ import com.ai.interview.bot.domain.SessionState;
 import com.ai.interview.bot.domain.UserSession;
 import com.ai.interview.bot.session.SessionService;
 import com.ai.interview.bot.session.SubtopicService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -16,10 +15,9 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.List;
 
+@Slf4j
 @Component
 public class LevelSelectionHandler implements StateHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(LevelSelectionHandler.class);
 
     private final SessionService sessionService;
     private final ClaudeService claudeService;
@@ -52,6 +50,7 @@ public class LevelSelectionHandler implements StateHandler {
     private void startSession(long chatId, Level level, AbsSender bot) {
         UserSession session = sessionService.getOrCreate(chatId);
         session.setLevel(level);
+        log.info("Level chosen: chatId={}, level={}", chatId, level);
         send(chatId, "Generating a " + level.getDisplayName() + " " +
                 session.getTopic().getDisplayName() + " question...", bot);
 

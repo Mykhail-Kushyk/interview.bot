@@ -16,3 +16,7 @@ bot:
 claude:
   retry:
     delay: 100ms # keeps the "Claude is down" test fast; max-attempts comes from application.yaml
+
+logging:
+  file:
+    name: "" # tests log to the console only, not into the bot's real log file

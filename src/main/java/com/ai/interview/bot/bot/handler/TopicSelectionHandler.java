@@ -4,12 +4,14 @@ import com.ai.interview.bot.domain.SessionState;
 import com.ai.interview.bot.domain.Topic;
 import com.ai.interview.bot.domain.UserSession;
 import com.ai.interview.bot.session.SessionService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.bots.AbsSender;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
+@Slf4j
 @Component
 public class TopicSelectionHandler implements StateHandler {
 
@@ -43,6 +45,7 @@ public class TopicSelectionHandler implements StateHandler {
         session.setTopic(topic);
         session.setState(SessionState.AWAITING_LEVEL);
         sessionService.save(session);
+        log.info("Topic chosen: chatId={}, topic={}", chatId, topic);
 
         send(chatId, LEVEL_PROMPT, bot);
     }

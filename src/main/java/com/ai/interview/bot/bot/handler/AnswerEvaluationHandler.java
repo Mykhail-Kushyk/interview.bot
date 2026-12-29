@@ -8,8 +8,7 @@ import com.ai.interview.bot.domain.UserSession;
 import com.ai.interview.bot.repository.AnswerRecordRepository;
 import com.ai.interview.bot.session.SessionService;
 import com.ai.interview.bot.session.SubtopicService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Update;
@@ -18,10 +17,9 @@ import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
 import java.util.List;
 
+@Slf4j
 @Component
 public class AnswerEvaluationHandler implements StateHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(AnswerEvaluationHandler.class);
 
     private final SessionService sessionService;
     private final ClaudeService claudeService;
@@ -67,6 +65,8 @@ public class AnswerEvaluationHandler implements StateHandler {
                 result.verdict(),
                 session.getCurrentQuestion()
         ));
+        log.info("Answer evaluated: chatId={}, subtopic={}, verdict={}",
+                chatId, session.getCurrentSubtopic(), result.verdict());
 
         sendHtml(chatId, result.feedback(), bot);
         send(chatId, "Generating next question...", bot);
